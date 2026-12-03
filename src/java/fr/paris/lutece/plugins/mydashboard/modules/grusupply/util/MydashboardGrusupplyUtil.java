@@ -47,13 +47,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.enterprise.inject.spi.CDI;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import com.fasterxml.jackson.core.JsonParser.Feature;
+import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -93,6 +94,16 @@ public class MydashboardGrusupplyUtil
     }
 
     /**
+     * The notification service (CDI bean)
+     *
+     * @return the service
+     */
+    private static NotificationGruService notificationGruService( )
+    {
+        return CDI.current( ).select( NotificationGruService.class ).get( );
+    }
+
+    /**
      * Get init ObjectMpper
      * 
      * @return objectMapper
@@ -103,7 +114,7 @@ public class MydashboardGrusupplyUtil
         mapper.configure( DeserializationFeature.UNWRAP_ROOT_VALUE, false );
         mapper.configure( DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false );
         mapper.configure( SerializationFeature.WRAP_ROOT_VALUE, false );
-        mapper.configure( Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true );
+        mapper.enable( JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS.mappedFeature( ) );
 
         return mapper;
     }
@@ -144,7 +155,7 @@ public class MydashboardGrusupplyUtil
                 try {
                     return EnumGenericStatus.valueOf(name);
                 } catch (IllegalArgumentException e) {
-                    AppLogService.debug("Unknown status: " + name);
+                    AppLogService.debug( "Unknown status: {}", name );
                     return null;
                 }
             })
@@ -224,7 +235,7 @@ public class MydashboardGrusupplyUtil
         	    .collect(Collectors.toList());
 
         // Récupération des notifications
-        NotificationResult notifications = NotificationGruService.getInstance()
+        NotificationResult notifications = notificationGruService( )
                 .getListNotification(strCustomerId, listDemandPairs, EnumNotificationType.MYDASHBOARD.name());
 
         // Map notifications par ID de demande
@@ -295,12 +306,12 @@ public class MydashboardGrusupplyUtil
             if (categories == null || categories.isEmpty()) {
                 try {
                     //Demand list
-                    DemandResult demandResult = NotificationGruService.getInstance()
+                    DemandResult demandResult = notificationGruService( )
                             .getListDemandByStatus(strCustomerId, strListStatus, strDemandTypeIds, null,
                                     "20000", EnumNotificationType.MYDASHBOARD.toString(), categoryCode);
                     
-                    List<DemandType> listDemandTypes = NotificationGruService.getInstance( ).getListDemandType( );    
-                    List<DemandCategory> allCategories = NotificationGruService.getInstance().getListDemandCategories();
+                    List<DemandType> listDemandTypes = notificationGruService( ).getListDemandType( );    
+                    List<DemandCategory> allCategories = notificationGruService( ).getListDemandCategories();
     
                     //Map of categories
                     Map<String, String> categoryCodeToLabel = allCategories.stream()
@@ -338,7 +349,7 @@ public class MydashboardGrusupplyUtil
                     }
                     
                 } catch (NumberFormatException e) {
-                    AppLogService.error( "Une erreur s'est produite lors de la récupération des categories des demandes", e.getMessage( ));
+                    AppLogService.error( "Une erreur s'est produite lors de la récupération des categories des demandes", e );
                 }
                 //Cache session
                 request.getSession().setAttribute(strSessionAttribute, categories);
@@ -392,7 +403,7 @@ public class MydashboardGrusupplyUtil
 
         // URL mes demarches
         final StringBuilder urlBuilder = new StringBuilder(
-                AppPropertiesService.getProperty(GrusupplyConstants.PROPERTY_URL_MES_DEMARCHES)
+                AppPropertiesService.getProperty( GrusupplyConstants.PROPERTY_URL_MES_DEMARCHES, "jsp/site/Portal.jsp?page=mydashboard&panel=" )
         ).append(strPanel);
 
         if (StringUtils.isNotEmpty(strCategoryCode)) {
@@ -420,7 +431,7 @@ public class MydashboardGrusupplyUtil
         }
 
         //Instance NotificationService
-        final NotificationGruService notificationService = NotificationGruService.getInstance();
+        final NotificationGruService notificationService = notificationGruService( );
 
         List<DemandDashboard> listDemandDashboards = MydashboardGrusupplyUtil.getDemandDashboards(strCustomerId, demandResult);
 

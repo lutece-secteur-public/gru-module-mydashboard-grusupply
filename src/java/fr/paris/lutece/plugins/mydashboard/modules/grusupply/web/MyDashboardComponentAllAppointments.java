@@ -38,7 +38,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -59,8 +62,13 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  * MyDashboardComponentInProgressNotificationGRU
  *
  */
+@ApplicationScoped
+@Named( "mydashboard-grusupply.componentAllAppointments" )
 public class MyDashboardComponentAllAppointments extends MyDashboardComponent
 {
+    @Inject
+    private NotificationGruService _notificationGruService;
+
 
     /**
      * 
@@ -90,14 +98,14 @@ public class MyDashboardComponentAllAppointments extends MyDashboardComponent
         Map<String, Object> model = new HashMap<>( );
         DemandResult demandResult = null;
 
-        String strDemandTypeIds = NotificationGruService.getInstance( ).getListDemandTypeByTagAndCategory(
+        String strDemandTypeIds = _notificationGruService.getListDemandTypeByTagAndCategory(
                 GrusupplyConstants.PROPERTY_TAG_RDV, strCategoryCode )
                 .stream( )
                 .map( demandType -> String.valueOf( demandType.getIdDemandType( ) ) )
                 .collect( Collectors.joining(",") );
         
         if(StringUtils.isNotEmpty(strDemandTypeIds)) {
-	        demandResult = NotificationGruService.getInstance( ).getListDemandByStatus(
+	        demandResult = _notificationGruService.getListDemandByStatus(
 	                strCustomerId, 
 	                MydashboardGrusupplyUtil.getListStatus(GrusupplyConstants.PROPERTY_TAG_RDV,true,true ), 
 	                strDemandTypeIds, 

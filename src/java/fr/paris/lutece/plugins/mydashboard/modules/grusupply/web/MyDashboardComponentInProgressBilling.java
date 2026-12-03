@@ -38,7 +38,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -60,8 +63,13 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  * MyDashboardComponentInProgressNotificationGRU
  *
  */
+@ApplicationScoped
+@Named( "mydashboard-grusupply.componentInProgBilling" )
 public class MyDashboardComponentInProgressBilling extends MyDashboardComponent
 {
+    @Inject
+    private NotificationGruService _notificationGruService;
+
 
     /**
      * 
@@ -90,13 +98,13 @@ public class MyDashboardComponentInProgressBilling extends MyDashboardComponent
         final String strCustomerId = MydashboardGrusupplyUtil.getCustomerId(user.getName(),request);
         DemandResult demandResult = null;
         
-        String strDemandTypeIds = NotificationGruService.getInstance( ).getListDemandTypeByTagAndCategory(
+        String strDemandTypeIds = _notificationGruService.getListDemandTypeByTagAndCategory(
                 GrusupplyConstants.PROPERTY_TAG_FACTURE, strCategoryCode ).stream( )
                 .map( demandType -> String.valueOf( demandType.getIdDemandType( ) ) )
                 .collect( Collectors.joining(",") );
         
         if(StringUtils.isNotEmpty(strDemandTypeIds)) {
-	        demandResult = NotificationGruService.getInstance( ).getListDemandByStatus( 
+	        demandResult = _notificationGruService.getListDemandByStatus( 
 	                strCustomerId, 
 	                MydashboardGrusupplyUtil.getListStatus(GrusupplyConstants.PROPERTY_TAG_FACTURE,false,true ), 
 	                strDemandTypeIds, 

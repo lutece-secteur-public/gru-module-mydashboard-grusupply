@@ -18,9 +18,9 @@
 			                                </clipPath>
 			                            </defs>
 			                 </svg>
-								<@cInline type='span' class='ml-3'>Mes dernières factures</@cInline>
+								<@cInline type='span' class='ms-3'>Mes dernières factures</@cInline>
 							</@cInline>
-							<@cLink class='d-none d-sm-block ml-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_factures#billing' label='Voir toutes mes factures' />
+							<@cLink class='d-none d-sm-block ms-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_factures#billing' label='Voir toutes mes factures' />
 						</@cTitle>
 						<#if list_demands?? && list_demands?has_content>
 							<@tabDemands listDemandDashboard=list_demands class='demand-lastBilling' nameDashboard="lastBilling"/>
@@ -33,7 +33,7 @@
 							</@cRow>
 						<#else>
 							<@cAlert title='Vous n\'avez aucune facture' />
-							<@cLink class='d-block d-sm-none mt-2 ml-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_factures#billing' label='Voir toutes mes factures' />
+							<@cLink class='d-block d-sm-none mt-2 ms-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_factures#billing' label='Voir toutes mes factures' />
 						</#if>
 					</@cCol>
 				</@cRow>

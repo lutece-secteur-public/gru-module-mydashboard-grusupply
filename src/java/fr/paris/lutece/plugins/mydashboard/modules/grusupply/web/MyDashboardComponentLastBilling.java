@@ -38,7 +38,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -60,8 +63,13 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  * MyDasboardComponentLastBilling
  *
  */
+@ApplicationScoped
+@Named( "mydashboard-grusupply.componentLastBilling" )
 public class MyDashboardComponentLastBilling extends MyDashboardComponent
 {
+    @Inject
+    private NotificationGruService _notificationGruService;
+
     /**
      * 
      */
@@ -85,14 +93,14 @@ public class MyDashboardComponentLastBilling extends MyDashboardComponent
         final String strCustomerId = MydashboardGrusupplyUtil.getCustomerId(user.getName(),request);
         DemandResult demandResult = null;
         
-        String strDemandTypeIds = NotificationGruService.getInstance( ).getListDemandTypeByTagAndCategory(
+        String strDemandTypeIds = _notificationGruService.getListDemandTypeByTagAndCategory(
                 GrusupplyConstants.PROPERTY_TAG_FACTURE, null )
                 .stream( )
                 .map( demandType -> String.valueOf( demandType.getIdDemandType( ) ) )
                 .collect( Collectors.joining(",") );
         
         if(StringUtils.isNotEmpty(strDemandTypeIds)) {
-	        demandResult = NotificationGruService.getInstance( ).getListDemandByStatus(
+	        demandResult = _notificationGruService.getListDemandByStatus(
 	                strCustomerId, 
 	                MydashboardGrusupplyUtil.getListStatus( GrusupplyConstants.PROPERTY_TAG_FACTURE, true, true ),
 	                strDemandTypeIds, 
@@ -104,7 +112,7 @@ public class MyDashboardComponentLastBilling extends MyDashboardComponent
         }
         
         model.put( GrusupplyConstants.MARK_LIST_DEMAND, MydashboardGrusupplyUtil.getDemandDashboards(strCustomerId, demandResult));
-        model.put( GrusupplyConstants.MARK_DEMAND_TYPE_LIST, NotificationGruService.getInstance( ).getListDemandType( ) );
+        model.put( GrusupplyConstants.MARK_DEMAND_TYPE_LIST, _notificationGruService.getListDemandType( ) );
         
         HtmlTemplate htmTemplate = AppTemplateService.getTemplate( TEMPLATE_LAST_NOTIFICATION_LIST, request.getLocale( ), model );
         return htmTemplate.getHtml( );
