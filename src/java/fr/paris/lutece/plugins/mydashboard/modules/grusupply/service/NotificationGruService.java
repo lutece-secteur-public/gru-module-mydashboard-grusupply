@@ -36,7 +36,6 @@ package fr.paris.lutece.plugins.mydashboard.modules.grusupply.service;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.collections.CollectionUtils;
 
 import fr.paris.lutece.plugins.grubusiness.business.notification.Notification;
 import fr.paris.lutece.plugins.grubusiness.business.demand.Demand;
@@ -47,7 +46,12 @@ import fr.paris.lutece.plugins.grubusiness.business.web.rs.NotificationResult;
 import fr.paris.lutece.plugins.grubusiness.service.notification.NotificationException;
 import fr.paris.lutece.plugins.mydashboard.modules.grusupply.business.DemandDashboard;
 import fr.paris.lutece.plugins.notificationstore.v1.web.service.NotificationStoreService;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.CdiHelper;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import org.apache.commons.lang3.StringUtils;
 
@@ -63,41 +67,45 @@ import java.util.stream.Collectors;
  * NotificationGruService
  *
  */
+@ApplicationScoped
 public class NotificationGruService
 {
-    private static NotificationGruService _notificationGruService;
-    private static NotificationStoreService _notificationStoreService;
+    /** The notification store service of plugin-myluteceuser-gu (v7: the first bean of its type) */
+    public static final String DEFAULT_NOTIFICATION_STORE_SERVICE = "myluteceuser-gu.notificationstore.service";
+
     private static final String    DESC                            = "DESC";
 
+    @Inject
+    @ConfigProperty( name = "mydashboard-grusupply.notificationstore.service", defaultValue = DEFAULT_NOTIFICATION_STORE_SERVICE )
+    private String _strNotificationStoreServiceName;
+
+    @Inject
+    private Instance<NotificationStoreService> _notificationStoreServices;
+
+    private volatile NotificationStoreService _notificationStoreService;
+
     /**
-     * Constructor
+     * The notification store service: a bean of another plugin, looked up by its name when first needed
+     *
+     * @return the service
      */
-    private NotificationGruService( )
-    {        
-    }
-    
-    /**
-     * 
-     * @return instance of NotificationGruService
-     */
-    public static NotificationGruService getInstance (  )
+    private NotificationStoreService notificationStoreService( )
     {
-        if(  _notificationGruService == null )
+        if ( _notificationStoreService == null )
         {
-            _notificationGruService = new NotificationGruService( );
-            
-            List<NotificationStoreService> listNotificationStoreService = SpringContextService.getBeansOfType( NotificationStoreService.class );
-            
-            if( CollectionUtils.isNotEmpty( listNotificationStoreService ) )
+            try
             {
-                _notificationStoreService =  listNotificationStoreService.get( 0 );
+                _notificationStoreService = CdiHelper.resolve( _notificationStoreServices, _strNotificationStoreServiceName );
+            }
+            catch( RuntimeException e )
+            {
+                throw new AppException( "No bean of type NotificationStoreService named '" + _strNotificationStoreServiceName
+                        + "' (property mydashboard-grusupply.notificationstore.service): plugin-myluteceuser-gu or another plugin must produce it", e );
             }
         }
-        
-        return _notificationGruService;
+        return _notificationStoreService;
     }
 
-    
     /**
      * Gets list of demand
      * 
@@ -109,13 +117,19 @@ public class NotificationGruService
      */
     public DemandResult getListDemand( String strCustomerId, String strIndex, String strLimitResult, String strNotificationType )
     {
+        if ( StringUtils.isBlank( strCustomerId ) )
+        {
+            // No customer id (no identity for the user, or the identity store failed and logged it): the store
+            // refuses a call without customer id (HTTP 400), so it is not called
+            return null;
+        }
         try
         {
-            return _notificationStoreService.getListDemand( strCustomerId, null, strIndex, strLimitResult, strNotificationType, DESC );
+            return notificationStoreService( ).getListDemand( strCustomerId, null, strIndex, strLimitResult, strNotificationType, DESC );
         }
-        catch ( NotificationException e )
+        catch ( NotificationException | AppException e )
         {
-            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des demandes de l'utilisateur {}",strCustomerId, e.getMessage( ) );
+            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des demandes de l'utilisateur {}", strCustomerId, e );
         }
         
         return null;
@@ -135,13 +149,19 @@ public class NotificationGruService
      */
     public DemandResult getListDemandByStatus( String strCustomerId, String strListStatus, String strIdsDemandType, String strIndex, String strLimitResult, String strNotificationType, String strCategoryCode )
     {
+        if ( StringUtils.isBlank( strCustomerId ) )
+        {
+            // No customer id (no identity for the user, or the identity store failed and logged it): the store
+            // refuses a call without customer id (HTTP 400), so it is not called
+            return null;
+        }
         try
         {
-            return _notificationStoreService.getListOfDemandByStatus( strCustomerId, strListStatus, strIdsDemandType, strIndex, strLimitResult, strNotificationType, strCategoryCode );
+            return notificationStoreService( ).getListOfDemandByStatus( strCustomerId, strListStatus, strIdsDemandType, strIndex, strLimitResult, strNotificationType, strCategoryCode );
         }
-        catch ( NotificationException e )
+        catch ( NotificationException | AppException e )
         {
-            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des demandes par statut de l'utilisateur {}",strCustomerId, e.getMessage( ) );
+            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des demandes par statut de l'utilisateur {}", strCustomerId, e );
         }
         
         return null;
@@ -158,12 +178,18 @@ public class NotificationGruService
      */
     public NotificationResult getListNotification( String strCustomerId, List<Map<String, String>> listDemandPairs, String strNotificationType)
     {        
+        if ( StringUtils.isBlank( strCustomerId ) )
+        {
+            // No customer id (no identity for the user, or the identity store failed and logged it): the store
+            // refuses a call without customer id (HTTP 400), so it is not called
+            return null;
+        }
         try
         {   
-            return _notificationStoreService.getNotificationsByDemandList(strCustomerId, listDemandPairs, strNotificationType);
-        } catch ( NotificationException e )
+            return notificationStoreService( ).getNotificationsByDemandList(strCustomerId, listDemandPairs, strNotificationType);
+        } catch ( NotificationException | AppException e )
         {
-            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des notifications de l'utilisateur {}", strCustomerId, e.getMessage( ) );
+            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des notifications de l'utilisateur {}", strCustomerId, e );
         }
         return null;
     }
@@ -177,11 +203,11 @@ public class NotificationGruService
     {
         try
         {
-            return _notificationStoreService.getDemandTypes( );
+            return notificationStoreService( ).getDemandTypes( );
             
         } catch ( Exception e )
         {
-            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des types de demande", e.getMessage( ) );  
+            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des types de demande", e );  
         }
         return Collections.emptyList();
     }
@@ -230,11 +256,11 @@ public class NotificationGruService
     {
         try
         {
-            return _notificationStoreService.getCategoriesList( );
+            return notificationStoreService( ).getCategoriesList( );
             
         } catch ( Exception e )
         {
-            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des catégories", e.getMessage( ) );  
+            AppLogService.error( "Une erreur s'est produite lors de la récupération de la liste des catégories", e );  
         }
         return Collections.emptyList(); 
     }
