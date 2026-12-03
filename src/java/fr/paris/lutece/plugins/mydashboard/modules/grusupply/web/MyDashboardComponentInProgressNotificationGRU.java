@@ -39,7 +39,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -61,8 +64,13 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  * MyDashboardComponentInProgressNotificationGRU
  *
  */
+@ApplicationScoped
+@Named( "mydashboard-grusupply.componentInProgNotif" )
 public class MyDashboardComponentInProgressNotificationGRU extends MyDashboardComponent
 {
+    @Inject
+    private NotificationGruService _notificationGruService;
+
 
     /**
      * 
@@ -92,13 +100,13 @@ public class MyDashboardComponentInProgressNotificationGRU extends MyDashboardCo
         final String strCustomerId = MydashboardGrusupplyUtil.getCustomerId(user.getName(),request);
         
         //IDs of untagged demand types
-        String strUntaggedDemandTypeIds = NotificationGruService.getInstance( ).getListUntaggedDemandTypeByCategory(
+        String strUntaggedDemandTypeIds = _notificationGruService.getListUntaggedDemandTypeByCategory(
                 List.of( GrusupplyConstants.PROPERTY_TAG_RDV, GrusupplyConstants.PROPERTY_TAG_FACTURE ), strCategoryCode )
                 .stream( )
                 .map( demandType -> String.valueOf( demandType.getIdDemandType( ) ) )
                 .collect( Collectors.joining(",") );
         
-        DemandResult demandResult = NotificationGruService.getInstance( ).getListDemandByStatus(
+        DemandResult demandResult = _notificationGruService.getListDemandByStatus(
                 strCustomerId, 
                 MydashboardGrusupplyUtil.getListStatus( StringUtils.EMPTY,false,true ), 
                 strUntaggedDemandTypeIds, 

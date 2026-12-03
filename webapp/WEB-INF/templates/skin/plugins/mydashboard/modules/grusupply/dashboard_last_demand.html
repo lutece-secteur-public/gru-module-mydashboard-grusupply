@@ -3,14 +3,14 @@
 <@cRow>
 	<@cCol cols='12 col-md-9 mt-5 mt-md-3'>
 		<@cTitle level=2>Bienvenue dans votre espace<br> Mon Paris !</@cTitle>
-		<@cText class="font-weight-bold mt-4">Depuis cet espace, vous pouvez suivre toutes vos démarches en cours, mettre à jour vos coordonnées et accéder à tous les services numériques de la Ville de Paris.</@cText>
+		<@cText class="fw-bold mt-4">Depuis cet espace, vous pouvez suivre toutes vos démarches en cours, mettre à jour vos coordonnées et accéder à tous les services numériques de la Ville de Paris.</@cText>
 		<!-- Message pub -->
-		<@cSection type='aside' class='pt-l' params='role="complementary" aria-label="Information Mon Paris"'>
+		<@cSection type='aside' class='pt-l' params={ 'role': 'complementary', 'aria-label': 'Information Mon Paris' }>
 			<@cContainer id='message-pub-rhsso'>${htmlpage_4!}</@cContainer>
 		</@cSection>
 	</@cCol>
 	<@cCol cols='12 col-md-3'>
-		<@cSection type='aside' params='role="complementary" aria-label="Information Paris"'>
+		<@cSection type='aside' params={ 'role': 'complementary', 'aria-label': 'Information Paris' }>
 			<@cContainer id='pub-mydashboard'></@cContainer>
 		</@cSection>
 	</@cCol>
@@ -26,9 +26,9 @@
 								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" role="img" >
 									<path fill="none" stroke="#354BCF" stroke-width="2" d="M6,16 L16,16 L6,16 L6,16 Z M6,12 L18,12 L6,12 L6,12 Z M6,8 L11,8 L6,8 L6,8 Z M14,1 L14,8 L21,8 M3,23 L3,1 L15,1 L21,7 L21,23 L3,23 Z"/>
 								</svg>
-								<@cInline type='span' class='ml-3'>Mes dernières demandes</@cInline>
+								<@cInline type='span' class='ms-3'>Mes dernières demandes</@cInline>
 							</@cInline>
-							<@cLink class='d-none d-sm-block ml-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_demandes#demands' label='Voir toutes mes demandes' />
+							<@cLink class='d-none d-sm-block ms-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_demandes#demands' label='Voir toutes mes demandes' />
 						</@cTitle>
 						<#if list_demands?? && list_demands?has_content>
 							<@tabDemands listDemandDashboard=list_demands class='demand-lastDemand' nameDashboard="lastDemand"/>
@@ -41,7 +41,7 @@
 							</@cRow>
 						<#else>
 							<@cAlert title='Vous n\'avez fait aucune demande' />
-							<@cLink class='d-block d-sm-none mt-2 ml-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_demandes#demands' label='Voir toutes mes demandes' />
+							<@cLink class='d-block d-sm-none mt-2 ms-2 fs-sm main-info-color' href='jsp/site/Portal.jsp?page=mydashboard&panel=toutes_mes_demandes#demands' label='Voir toutes mes demandes' />
 						</#if>
 					</@cCol>
 				</@cRow>

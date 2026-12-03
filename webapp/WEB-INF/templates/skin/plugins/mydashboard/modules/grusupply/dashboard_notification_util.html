@@ -2,34 +2,39 @@
 <#function getDemandType demand_types_list id_demand_type>
 <#if demand_types_list?? && demand_types_list?has_content><#list demand_types_list as demand_type><#if demand_type.idDemandType?string = id_demand_type><#return demand_type></#if></#list></#if>
 </#function>
-<#function getBgColor label >
-<#assign color = 'F2F6FF'/>
-<#if label?contains("TERM") || label?contains("ACQUI") >
-<#assign color = 'F2F6FF'/>
-<#elseif label?contains("COMPL") || label?contains("RÉGL") || label?contains("REGL") >
-<#assign color = 'FFFAE6'/>
-<#elseif label?contains("COUR")>
-<#assign color = 'F2F6FF'/>
-<#elseif label?contains("ANNUL")>
-<#assign color = 'F2F6FF'/>
+<#-- Background class of a demand row, from its status (the core 8.1 refuses style in params: the colors are CSS classes) -->
+<#function getBgClass label >
+<#if label?contains("COMPL") || label?contains("RÉGL") || label?contains("REGL") >
+<#return 'grusupply-bg-todo'/>
 </#if>
-<#return 'background-color:#'+ color +' !important;'/>
+<#return 'grusupply-bg-default'/>
 </#function>
-<#function getColorStatus label >
-<#assign color = '071F32'/>
+<#-- Color class of a demand status -->
+<#function getStatusClass label >
 <#if label?contains("TERM") || label?contains("ACQUI") >
-	<#assign color = '3AE932'/>
+	<#return 'grusupply-status-done'/>
 <#elseif label?contains("COMPL") || label?contains("RÉGL") || label?contains("REGL") >
-	<#assign color = 'E22C3F'/>
+	<#return 'grusupply-status-todo'/>
 <#elseif label?contains("COUR")>
-	<#assign color = 'E4AB73'/>
+	<#return 'grusupply-status-progress'/>
 <#elseif label?contains("ANNUL")>
-	<#assign color = '828E98'/>
+	<#return 'grusupply-status-cancelled'/>
 </#if>
-<#return 'color:#'+ color +' !important;'/>
+<#return 'grusupply-status-default'/>
 </#function>
+<style>
+tr.bg-content.grusupply-bg-default { background-color: #F2F6FF !important; }
+tr.bg-content.grusupply-bg-todo { background-color: #FFFAE6 !important; }
+.grusupply-status-default { color: #071F32 !important; }
+.grusupply-status-done { color: #3AE932 !important; }
+.grusupply-status-todo { color: #E22C3F !important; }
+.grusupply-status-progress { color: #E4AB73 !important; }
+.grusupply-status-cancelled { color: #828E98 !important; }
+.grusupply-notification-cell { border-inline: 1px solid gray; }
+.grusupply-reset { padding-top: 23px; margin-inline-start: var(--spacing-2); }
+</style>
 <#macro tabDemands listDemandDashboard class nameDashboard>
-<@cTable class='demands' caption='Liste des demandes'>
+<@cTable class='demands' caption='Liste des demandes' id='demands-${nameDashboard}' responsive=false>
     <@cThead>
     	<@cTr>
 			<@cTh>Demandes</@cTh>
@@ -43,43 +48,43 @@
  	<#assign demand = demandDashboard.demand>
     <#if getDemandType( demand_types_list, demand.typeId )?has_content><#assign demand_type = getDemandType( demand_types_list, demand.typeId)></#if>
     <#if demand_type??>
-        <@cTr id="${class}-${(nameDashboard)!}-${(demand.UID)!}" class="${class} bg-content demand-head" params='data-id="${(nameDashboard)!}-${(demand.UID)!}" data-type-id="${(demand.typeId)!}" style="${getBgColor(demandDashboard.status?upper_case)}"'>
-          <@cTd params='data-label="Type : "' nospan=true>
+        <@cTr id="${class}-${(nameDashboard)!}-${(demand.UID)!}" class="${class} bg-content demand-head ${getBgClass(demandDashboard.status?upper_case)}" params={ 'data-id': '${(nameDashboard)!}-${(demand.UID)!}', 'data-type-id': '${(demand.typeId)!}' }>
+          <@cTd params={ 'data-label': 'Type : ' } nospan=true>
             <@cInline type='strong'>${(demand_type.label)!}</@cInline>
 	 		<#if demandDashboard.listNotification??>
 				<#list demandDashboard.listNotification?sort_by('date') as notification>
-					<@cText class='notif font-weight-normal mt-1'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - ${(notification.myDashboardNotification.subject)!}</@cText>
+					<@cText class='notif fw-normal mt-1'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - ${(notification.myDashboardNotification.subject)!}</@cText>
 				</#list>
 			<#else>
-			<@cText class='notif font-weight-normal mt-1'>Aucune notification !</@cText>
+			<@cText class='notif fw-normal mt-1'>Aucune notification !</@cText>
 			</#if>
           </@cTd>
-          <@cTd params='data-label="Statut : " style="${getColorStatus(demandDashboard.status?upper_case)}"' class='status' nospan=true>
+          <@cTd params={ 'data-label': 'Statut : ' } class='status ${getStatusClass(demandDashboard.status?upper_case)}' nospan=true>
             ${(demandDashboard.status)!}
            </@cTd>
-          <@cTd class='pe-5' params='data-label="Date :"' nospan=true>
+          <@cTd class='pe-5' params={ 'data-label': 'Date :' } nospan=true>
             <@cSection type='div' class='d-flex flex-column justify-content-center'>
               <@cInline type='strong'>${(demand.modifyDate?number_to_date?string["dd.MM.yyyy"])!}</@cInline>
               <@cInline type='small'>initié le ${(demand.creationDate?number_to_date?string["dd.MM.yyyy"])!}</@cInline>
             </@cSection>
           </@cTd>
-          <@cTd class='pe-5' params='data-label="Accéder au service :"' nospan=true>
+          <@cTd class='pe-5' params={ 'data-label': 'Accéder au service :' } nospan=true>
             <#if demand_type.url?has_content>
-			<#assign linkLabel>Accéder au service <@cInline class='visually-hidden sr-only'>${(demand_type.label)!}</@cInline></#assign>
-			<@cLink href='${demand_type.url!}' label='Accéder au service' class='show-target fs-sm url-sn' target='_blank' showTarget=true />
+			<#assign linkLabel>Accéder au service <@cInline class='visually-hidden'>${(demand_type.label)!}</@cInline></#assign>
+			<@cLink href='${demand_type.url!}' label=linkLabel class='show-target fs-sm url-sn' target='_blank' showTarget=true />
 			</#if>
           </@cTd>
 	    </@cTr>
 		<#if demandDashboard.listNotification??>
 			<#list demandDashboard.listNotification?sort_by('date') as notification>
-			<@cTr class="sub msg-${(nameDashboard)!}-${demand.UID!} notification-content" id="content-${(nameDashboard)!}-${(demand.UID)!}" params='style="display:none"'>
-				 <@cTd colspan="4" params='style="border-inline: 1px solid gray;"'>
-					<@div class="d-flex align-items-start mb-2" params='style="gap:1.5rem"'>
-						<@div class="media-body text-left">
+			<@cTr class="sub msg-${(nameDashboard)!}-${demand.UID!} notification-content d-none" id="content-${(nameDashboard)!}-${(demand.UID)!}">
+				 <@cTd colspan="4" class='grusupply-notification-cell'>
+					<@cBlock class="d-flex align-items-start gap-4 mb-2">
+						<@cBlock class="flex-grow-1 text-start">
 							<@cTitle level=3 class='h5 fs-sm main-color'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - <@cInline type='strong'>${(notification.myDashboardNotification.subject)!}</@cInline></@cTitle>
-							<@cBlock class='py-2 px-4'>${(notification.myDashboardNotification.message)!}</@cBlock>
-						</@div>
-					</@div>
+							<@cBlock class='py-2 px-4'>${richText( (notification.myDashboardNotification.message)! )}</@cBlock>
+						</@cBlock>
+					</@cBlock>
 				</@cTd>
 			</@cTr>
 			</#list>
@@ -94,7 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
 		element.addEventListener('click', function() {
 			var idDemand = this.getAttribute('data-id');
 			document.querySelectorAll('.msg-' + idDemand).forEach(function(msgElement) {
-				msgElement.style.display = msgElement.style.display === 'none' ? '' : 'none';
+				msgElement.classList.toggle( 'd-none' );
 			});
 		});
 	});
@@ -121,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	    <@cInput name='search' id='search' placeholder='Rechercher une demande'/>
 	</@cCol>
 	<@cBtn id="searchButton" label="Rechercher" type="button" disabled=true/>
-	<@cBtn id="resetButton" label="Réinitialiser les filtres" type="button" href='jsp/site/Portal.jsp?page=mydashboard&panel=${panelName!}#${ancre!}' params="style='display: none;padding-top: 23px; margin-inline-start: var(--spacing-2);'"/>
+	<@cBtn id="resetButton" label="Réinitialiser les filtres" type="button" class='primary d-none grusupply-reset' href='jsp/site/Portal.jsp?page=mydashboard&panel=${panelName!}#${ancre!}' />
 </@cFormRow>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -179,7 +184,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const url = new URL(window.location.href);
 
         if(selectedCat == ""){
-        	window.location.href = "jsp/site/Portal.jsp?page=mydashboard&panel=${panelName!}#${ancre!}"
+        	window.location.href = "jsp/site/Portal.jsp?page=mydashboard&panel=${(panelName!)?js_string?no_esc}#${(ancre!)?js_string?no_esc}"
         }
         else if (selectedCat) {
             url.searchParams.set("cat", selectedCat);
@@ -197,7 +202,7 @@ document.addEventListener("DOMContentLoaded", function () {
     
     function checkFilters() {
         const hasFilters = dateInput.value !== "" || catSelect.value !== "" || searchInput.value.trim() !== "";
-        resetButton.style.display = hasFilters ? "inline-block" : "none";
+        resetButton.classList.toggle( 'd-none', !hasFilters );
     }
 
     checkFilters();

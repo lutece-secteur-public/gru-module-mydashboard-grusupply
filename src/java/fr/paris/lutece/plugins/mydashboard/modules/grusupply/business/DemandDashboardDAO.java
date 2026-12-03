@@ -36,6 +36,7 @@ package fr.paris.lutece.plugins.mydashboard.modules.grusupply.business;
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.util.sql.DAOUtil;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,8 @@ import java.sql.Statement;
 /**
  * This class provides Data Access methods for DemandDashboard objects
  */
-public final class DemandDashboardDAO implements IDemandDashboardDAO
+@ApplicationScoped
+public class DemandDashboardDAO implements IDemandDashboardDAO
 {
     // Constants
     private static final String SQL_QUERY_SELECT               = "SELECT demand_id, is_read FROM mydashboard_grusupply_demand WHERE demand_id = ?";

@@ -42,7 +42,8 @@ import fr.paris.lutece.plugins.identitystore.v3.web.rs.dto.common.ResponseStatus
 import fr.paris.lutece.plugins.identitystore.v3.web.rs.dto.search.IdentitySearchResponse;
 import fr.paris.lutece.plugins.identitystore.v3.web.service.IdentityServiceExtended;
 import fr.paris.lutece.plugins.identitystore.web.exception.IdentityStoreException;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import fr.paris.lutece.portal.service.util.CdiHelper;
+import org.eclipse.microprofile.config.ConfigProvider;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -58,7 +59,33 @@ public class IdentityStoreService
     public static final String  BEAN_IDENTITY_STORE_NAME            = "myluteceuser-gu.identitystore.service";
     public static final String  PROPERTY_IDENTITY_CLIENT_CODE       = AppPropertiesService.getProperty( "myluteceusergu.identitystore.client.code", "MyDashboard" );
 
-    private static IdentityServiceExtended _identityService = SpringContextService.getBean( BEAN_IDENTITY_STORE_NAME ); 
+    /** Configuration key of the identity store service bean (a bean of plugin-myluteceuser-gu by default) */
+    public static final String  PROPERTY_IDENTITY_STORE_SERVICE     = "mydashboard-grusupply.identitystore.service";
+
+    /**
+     * The identity store service: a bean of another plugin, looked up by its name when first needed
+     *
+     * @return the service
+     */
+    private static IdentityServiceExtended identityService( )
+    {
+        if ( _identityService == null )
+        {
+            String strBeanName = ConfigProvider.getConfig( ).getOptionalValue( PROPERTY_IDENTITY_STORE_SERVICE, String.class ).orElse( BEAN_IDENTITY_STORE_NAME );
+            try
+            {
+                _identityService = CdiHelper.getReference( IdentityServiceExtended.class, strBeanName );
+            }
+            catch( RuntimeException e )
+            {
+                throw new AppException( "No bean of type IdentityServiceExtended named '" + strBeanName + "' (property " + PROPERTY_IDENTITY_STORE_SERVICE
+                        + "): plugin-myluteceuser-gu or another plugin must produce it", e );
+            }
+        }
+        return _identityService;
+    }
+
+    private static volatile IdentityServiceExtended _identityService;
     
     /**
      * Constructor
@@ -83,7 +110,7 @@ public class IdentityStoreService
         
         try
         {
-            IdentitySearchResponse response = _identityService.getIdentityByConnectionId( strGuid, PROPERTY_IDENTITY_CLIENT_CODE, requestAuthor );
+            IdentitySearchResponse response = identityService( ).getIdentityByConnectionId( strGuid, PROPERTY_IDENTITY_CLIENT_CODE, requestAuthor );
 
             if ( response != null && !ResponseStatusType.NOT_FOUND.equals( response.getStatus( ).getType( ) ) 
                     && response.getIdentities( ) != null && !response.getIdentities( ).isEmpty( ) )
@@ -92,7 +119,7 @@ public class IdentityStoreService
             }
         } catch ( IdentityStoreException | AppException ine )
         {
-            AppLogService.info( "Error getting Identity with guid {} ", strGuid, ine );
+            AppLogService.error( "Error getting Identity with guid {} ", strGuid, ine );
         }
         return identity;
 
