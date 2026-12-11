@@ -52,6 +52,7 @@ import javax.servlet.http.HttpSession;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 
 import com.fasterxml.jackson.core.JsonParser.Feature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -62,6 +63,7 @@ import fr.paris.lutece.plugins.grubusiness.business.demand.Demand;
 import fr.paris.lutece.plugins.grubusiness.business.demand.DemandCategory;
 import fr.paris.lutece.plugins.grubusiness.business.demand.DemandType;
 import fr.paris.lutece.plugins.grubusiness.business.notification.EnumNotificationType;
+import fr.paris.lutece.plugins.grubusiness.business.notification.MyDashboardNotification;
 import fr.paris.lutece.plugins.grubusiness.business.notification.Notification;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.DemandDisplay;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.DemandResult;
@@ -72,6 +74,8 @@ import fr.paris.lutece.plugins.mydashboard.modules.grusupply.business.DemandDash
 import fr.paris.lutece.plugins.mydashboard.modules.grusupply.business.DemandDashboardHome;
 import fr.paris.lutece.plugins.mydashboard.modules.grusupply.service.IdentityStoreService;
 import fr.paris.lutece.plugins.mydashboard.modules.grusupply.service.NotificationGruService;
+import fr.paris.lutece.portal.service.html.XSSSanitizerException;
+import fr.paris.lutece.portal.service.html.XSSSanitizerService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.util.LocalizedPaginator;
@@ -90,6 +94,52 @@ public class MydashboardGrusupplyUtil
     private MydashboardGrusupplyUtil( )
     {
 
+    }
+
+    /**
+     * Sanitizes the HTML message of the dashboard notifications, to remove the potential XSS vulnerabilities before display
+     *
+     * @param listNotifications
+     *            the notifications, may be null
+     */
+    public static void sanitizeNotificationMessages( List<Notification> listNotifications )
+    {
+        if ( listNotifications == null )
+        {
+            return;
+        }
+
+        for ( Notification notification : listNotifications )
+        {
+            MyDashboardNotification myDashboardNotification = ( notification != null ) ? notification.getMyDashboardNotification( ) : null;
+
+            if ( myDashboardNotification != null && myDashboardNotification.getMessage( ) != null )
+            {
+                myDashboardNotification.setMessage( sanitizeHtml( myDashboardNotification.getMessage( ) ) );
+            }
+        }
+    }
+
+    /**
+     * Sanitizes HTML with the XSS sanitizer service of the core. If the sanitizer fails, the HTML is escaped: it is never
+     * returned raw
+     *
+     * @param strHtml
+     *            the HTML to sanitize
+     * @return the sanitized HTML
+     */
+    public static String sanitizeHtml( String strHtml )
+    {
+        try
+        {
+            return XSSSanitizerService.sanitize( strHtml );
+        }
+        catch( XSSSanitizerException e )
+        {
+            AppLogService.error( "Unable to sanitize the HTML of a notification, it is displayed escaped", e );
+
+            return StringEscapeUtils.escapeHtml4( strHtml );
+        }
     }
 
     /**
@@ -226,6 +276,12 @@ public class MydashboardGrusupplyUtil
         // Récupération des notifications
         NotificationResult notifications = NotificationGruService.getInstance()
                 .getListNotification(strCustomerId, listDemandPairs, EnumNotificationType.MYDASHBOARD.name());
+
+        // Nettoyage XSS du message HTML des notifications avant affichage
+        if ( notifications != null )
+        {
+            sanitizeNotificationMessages( notifications.getNotifications( ) );
+        }
 
         // Map notifications par ID de demande
         Map<String, List<Notification>> mapNotifications = (notifications != null)
