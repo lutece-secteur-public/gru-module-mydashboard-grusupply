@@ -48,7 +48,7 @@
             <@cInline type='strong'>${(demand_type.label)!}</@cInline>
 	 		<#if demandDashboard.listNotification??>
 				<#list demandDashboard.listNotification?sort_by('date') as notification>
-					<@cText class='notif font-weight-normal mt-1'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - ${(notification.myDashboardNotification.subject)!}</@cText>
+					<@cText class='notif font-weight-normal mt-1'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - ${(notification.myDashboardNotification.subject)!?html}</@cText>
 				</#list>
 			<#else>
 			<@cText class='notif font-weight-normal mt-1'>Aucune notification !</@cText>
@@ -76,7 +76,7 @@
 				 <@cTd colspan="4" params='style="border-inline: 1px solid gray;"'>
 					<@div class="d-flex align-items-start mb-2" params='style="gap:1.5rem"'>
 						<@div class="media-body text-left">
-							<@cTitle level=3 class='h5 fs-sm main-color'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - <@cInline type='strong'>${(notification.myDashboardNotification.subject)!}</@cInline></@cTitle>
+							<@cTitle level=3 class='h5 fs-sm main-color'>${(notification.date?number_to_date?string["dd.MM.yyyy"])!} - <@cInline type='strong'>${(notification.myDashboardNotification.subject)!?html}</@cInline></@cTitle>
 							<@cBlock class='py-2 px-4'>${(notification.myDashboardNotification.message)!}</@cBlock>
 						</@div>
 					</@div>
